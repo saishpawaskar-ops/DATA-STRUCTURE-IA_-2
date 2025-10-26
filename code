@@ -1,0 +1,300 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define TABLE_SIZE 10
+#define NAME_LEN 50
+
+typedef struct Student
+{
+    int roll_no;
+    char name[NAME_LEN];
+    float marks;
+    struct Student *next;
+} Student;
+
+Student *hash_table[TABLE_SIZE];
+
+// --- Core Functions ---
+
+void initialize_hash_table()
+{
+    for (int i = 0; i < TABLE_SIZE; i++)
+    {
+        hash_table[i] = NULL;
+    }
+}
+
+int hash_function(int roll_no)
+{
+    return roll_no % TABLE_SIZE;
+}
+
+void clear_input_buffer()
+{
+    int c;
+    while ((c = getchar()) != '\n' && c != EOF)
+        ;
+}
+
+void insert_student()
+{
+    int roll_no;
+    char name[NAME_LEN];
+    float marks;
+
+    printf("Enter Roll No: ");
+    while (scanf("%d", &roll_no) != 1)
+    {
+        printf("Invalid input. Please enter a number: ");
+        clear_input_buffer();
+    }
+    clear_input_buffer();
+
+    printf("Enter Name: ");
+    fgets(name, NAME_LEN, stdin);
+    name[strcspn(name, "\n")] = 0; // Remove trailing newline
+
+    printf("Enter Marks: ");
+    while (scanf("%f", &marks) != 1)
+    {
+        printf("Invalid input. Please enter a number: ");
+        clear_input_buffer();
+    }
+    clear_input_buffer();
+
+    int index = hash_function(roll_no);
+
+    // Check if student already exists
+    Student *current = hash_table[index];
+    while (current != NULL)
+    {
+        if (current->roll_no == roll_no)
+        {
+            printf("\n[Error] Student with Roll No %d already exists.\n", roll_no);
+            return;
+        }
+        current = current->next;
+    }
+
+    // Create and insert new student node
+    Student *new_student = (Student *)malloc(sizeof(Student));
+    if (new_student == NULL)
+    {
+        printf("\n[Error] Out of memory!\n");
+        return;
+    }
+    new_student->roll_no = roll_no;
+    strcpy(new_student->name, name);
+    new_student->marks = marks;
+    new_student->next = hash_table[index]; // Insert at beginning of chain
+    hash_table[index] = new_student;
+
+    printf("\n[Success] Student record inserted.\n");
+}
+
+Student *search_student(int roll_no)
+{
+    int index = hash_function(roll_no);
+    Student *current = hash_table[index];
+    while (current != NULL)
+    {
+        if (current->roll_no == roll_no)
+        {
+            return current; // Found
+        }
+        current = current->next;
+    }
+    return NULL; // Not found
+}
+
+void update_student()
+{
+    int roll_no;
+    printf("Enter Roll No of student to update: ");
+    while (scanf("%d", &roll_no) != 1)
+    {
+        printf("Invalid input. Please enter a number: ");
+        clear_input_buffer();
+    }
+    clear_input_buffer();
+
+    Student *student = search_student(roll_no);
+    if (student == NULL)
+    {
+        printf("\n[Error] Student with Roll No %d not found.\n", roll_no);
+    }
+    else
+    {
+        printf("Student Found. Enter new details:\n");
+        printf("Enter new Name (current: %s): ", student->name);
+        fgets(student->name, NAME_LEN, stdin);
+        student->name[strcspn(student->name, "\n")] = 0;
+
+        printf("Enter new Marks (current: %.2f): ", student->marks);
+        while (scanf("%f", &student->marks) != 1)
+        {
+            printf("Invalid input. Please enter a number: ");
+            clear_input_buffer();
+        }
+        clear_input_buffer();
+        printf("\n[Success] Student record updated.\n");
+    }
+}
+
+void delete_student()
+{
+    int roll_no;
+    printf("Enter Roll No of student to delete: ");
+    while (scanf("%d", &roll_no) != 1)
+    {
+        printf("Invalid input. Please enter a number: ");
+        clear_input_buffer();
+    }
+    clear_input_buffer();
+
+    int index = hash_function(roll_no);
+    Student *current = hash_table[index];
+    Student *prev = NULL;
+
+    // Traverse the chain to find the student
+    while (current != NULL)
+    {
+        if (current->roll_no == roll_no)
+        {
+            if (prev == NULL) // Node is at the head of the list
+            {
+                hash_table[index] = current->next;
+            }
+            else // Node is in the middle or end
+            {
+                prev->next = current->next;
+            }
+            free(current);
+            printf("\n[Success] Student record deleted.\n");
+            return;
+        }
+        prev = current;
+        current = current->next;
+    }
+    printf("\n[Error] Student with Roll No %d not found.\n", roll_no);
+}
+
+void display_records()
+{
+    printf("\n--- All Student Records ---\n");
+    int found = 0;
+    for (int i = 0; i < TABLE_SIZE; i++)
+    {
+        Student *current = hash_table[i];
+        if (current != NULL)
+        {
+            printf("Index %d:\n", i);
+            while (current != NULL)
+            {
+                printf("  -> Roll No: %d, Name: %s, Marks: %.2f\n",
+                       current->roll_no, current->name, current->marks);
+                current = current->next;
+                found = 1;
+            }
+        }
+    }
+    if (!found)
+    {
+        printf("No records found in the system.\n");
+    }
+    printf("---------------------------\n");
+}
+
+int show_menu()
+{
+    int choice;
+    printf("\n--- Student Record Management System ---\n"
+           "1. Insert Student\n"
+           "2. Search Student\n"
+           "3. Update Student\n"
+           "4. Delete Student\n"
+           "5. Display All Records\n"
+           "6. Exit\n"
+           "---------------------------------------\n"
+           "Enter your choice: ");
+
+    while (scanf("%d", &choice) != 1)
+    {
+        printf("Invalid input. Please enter a number (1-6): ");
+        clear_input_buffer();
+    }
+    clear_input_buffer();
+    return choice;
+}
+
+int main()
+{
+    initialize_hash_table();
+    int choice;
+    do
+    {
+        choice = show_menu();
+        switch (choice)
+        {
+        case 1:
+            insert_student();
+            break;
+        case 2:
+        {
+            int roll_no;
+            printf("Enter Roll No to search: ");
+            while (scanf("%d", &roll_no) != 1)
+            {
+                printf("Invalid input. Please enter a number: ");
+                clear_input_buffer();
+            }
+            clear_input_buffer();
+
+            Student *student = search_student(roll_no);
+            if (student != NULL)
+            {
+                printf("\n--- Student Found ---\n"
+                       "Roll No: %d\n"
+                       "Name:    %s\n"
+                       "Marks:   %.2f\n"
+                       "---------------------\n",
+                       student->roll_no, student->name, student->marks);
+            }
+            else
+            {
+                printf("\n[Error] Student with Roll No %d not found.\n", roll_no);
+            }
+            break;
+        }
+        case 3:
+            update_student();
+            break;
+        case 4:
+            delete_student();
+            break;
+        case 5:
+            display_records();
+            break;
+        case 6:
+            printf("\nExiting program. Goodbye!\n");
+            break;
+        default:
+            printf("\nInvalid choice. Please enter a number between 1 and 6.\n");
+            break;
+        }
+    } while (choice != 6);
+
+    // Cleanup all allocated memory
+    for (int i = 0; i < TABLE_SIZE; i++)
+    {
+        Student *current = hash_table[i];
+        while (current != NULL)
+        {
+            Student *temp = current;
+            current = current->next;
+            free(temp);
+        }
+    }
+    return 0;
+}
